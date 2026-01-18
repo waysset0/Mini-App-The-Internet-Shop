@@ -205,7 +205,7 @@ class OrderItem(Base):
 
 
 # Database setup
-DATABASE_URL = "sqlite:///./shop.db"
+DATABASE_URL = "sqlite:////data/shop.db"
 # For async: DATABASE_URL = "sqlite+aiosqlite:///./shop.db"
 
 engine = create_engine(DATABASE_URL, echo=True)
