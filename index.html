@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🛒 Магазин</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --primary-light: #a78bfa;
+            --bg-main: #f5f3ff;
+            --bg-card: #ffffff;
+            --text-main: #1e1b4b;
+            --text-secondary: #6b7280;
+        }
+        
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .product-card {
+            transition: all 0.3s ease;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.15);
+        }
+        
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        
+        .quantity-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .tab-active {
+            border-bottom: 3px solid #7c3aed;
+            color: #7c3aed;
+        }
+        
+        .status-new { background: #dbeafe; color: #1e40af; }
+        .status-processing { background: #fef3c7; color: #92400e; }
+        .status-delivered { background: #d1fae5; color: #065f46; }
+        .status-canceled { background: #fee2e2; color: #991b1b; }
+        
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        .hide { display: none !important; }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+        }
+        
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #a78bfa;
+            border-radius: 3px;
+        }
+
+        .nav-btn {
+            transition: color 0.2s ease;
+        }
+        
+        .nav-btn.active {
+            color: #7c3aed;
+        }
+        
+        .nav-btn:not(.active) {
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-purple-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white p-4 sticky top-0 z-40">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button id="backBtn" class="hide p-2 hover:bg-white/20 rounded-lg transition">
+                    <i class="fas fa-arrow-left text-lg"></i>
+                </button>
+                <h1 id="headerTitle" class="text-xl font-bold">🛒 Магазин</h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="cartBtn" class="relative p-2 hover:bg-white/20 rounded-lg transition">
+                    <i class="fas fa-shopping-cart text-lg"></i>
+                    <span id="cartBadge" class="cart-badge hide">0</span>
+                </button>
+                <button id="profileBtn" class="p-2 hover:bg-white/20 rounded-lg transition">
+                    <i class="fas fa-user text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-lg mx-auto p-4">
+        
+        <!-- Auth Screen (Login/Register) -->
+        <section id="authScreen" class="hide fade-in">
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <!-- Auth Tabs -->
+                <div class="flex mb-6 border-b">
+                    <button onclick="showAuthTab('login')" id="authTabLogin" class="flex-1 py-3 font-semibold text-purple-600 border-b-2 border-purple-600">
+                        Вход
+                    </button>
+                    <button onclick="showAuthTab('register')" id="authTabRegister" class="flex-1 py-3 font-semibold text-gray-400">
+                        Регистрация
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <div id="loginFormContainer">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 gradient-bg rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-sign-in-alt text-white text-3xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-purple-900">Вход в аккаунт</h2>
+                        <p class="text-gray-500 mt-2">Введите данные для входа</p>
+                    </div>
+                    <form id="loginForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Логин</label>
+                            <input type="text" id="loginUsername" required 
+                                class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                                placeholder="Введите логин">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Пароль</label>
+                            <input type="password" id="loginPassword" required 
+                                class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                                placeholder="Введите пароль">
+                        </div>
+                        <p id="loginError" class="text-red-500 text-sm hide">Неверный логин или пароль</p>
+                        <button type="submit" class="w-full btn-primary text-white py-3 rounded-xl font-semibold">
+                            Войти
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Register Form -->
+                <div id="registerFormContainer" class="hide">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 gradient-bg rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-user-plus text-white text-3xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-purple-900">Регистрация</h2>
+                        <p class="text-gray-500 mt-2">Создайте новый аккаунт</p>
+                    </div>
+                    <form id="registerForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Логин</label>
+                            <input type="text" id="regLogin" required 
+                                class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                                placeholder="Придумайте логин">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="regEmail" required 
+                                class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                                placeholder="example@mail.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Пароль</label>
+                            <input type="password" id="regPassword" required minlength="4"
+                                class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                                placeholder="Минимум 4 символа">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Подтвердите пароль</label>
+                            <input type="password" id="regPasswordConfirm" required 
+                                class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                                placeholder="Повторите пароль">
+                        </div>
+                        <p id="registerError" class="text-red-500 text-sm hide"></p>
+                        <button type="submit" class="w-full btn-primary text-white py-3 rounded-xl font-semibold">
+                            Зарегистрироваться
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Categories Screen -->
+        <section id="categoriesScreen" class="fade-in">
+            <h2 class="text-lg font-bold text-purple-900 mb-4">Категории</h2>
+            <div id="categoriesList" class="grid grid-cols-2 gap-4">
+                <!-- Categories will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Products Screen -->
+        <section id="productsScreen" class="hide fade-in">
+            <div id="productsList" class="grid grid-cols-2 gap-4">
+                <!-- Products will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Product Detail Modal -->
+        <div id="productModal" class="hide fixed inset-0 z-50 modal-overlay flex items-end sm:items-center justify-center">
+            <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto slide-in">
+                <div id="productModalContent">
+                    <!-- Product details will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Cart Screen -->
+        <section id="cartScreen" class="hide fade-in">
+            <div id="cartItems" class="space-y-4">
+                <!-- Cart items will be loaded here -->
+            </div>
+            <div id="cartEmpty" class="hide text-center py-12">
+                <i class="fas fa-shopping-cart text-6xl text-gray-300 mb-4"></i>
+                <p class="text-gray-500 text-lg">Корзина пуста</p>
+                <button onclick="showCategories()" class="btn-primary text-white px-6 py-2 rounded-xl mt-4">
+                    Перейти к покупкам
+                </button>
+            </div>
+            <div id="cartSummary" class="mt-6 bg-white rounded-2xl p-4 card-shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-600">Итого:</span>
+                    <span id="cartTotal" class="text-2xl font-bold text-purple-700">0 ₽</span>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="clearCart()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-200 transition">
+                        <i class="fas fa-trash mr-2"></i>Очистить
+                    </button>
+                    <button onclick="showCheckout()" class="flex-1 btn-primary text-white py-3 rounded-xl font-semibold">
+                        Оформить заказ
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Checkout Screen -->
+        <section id="checkoutScreen" class="hide fade-in">
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <h2 class="text-xl font-bold text-purple-900 mb-6">
+                    <i class="fas fa-clipboard-list mr-2"></i>Оформление заказа
+                </h2>
+                <form id="checkoutForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Имя получателя</label>
+                        <input type="text" id="checkoutName" required 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="Иван Иванов">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Телефон</label>
+                        <input type="tel" id="checkoutPhone" required 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="+7 (999) 123-45-67">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Способ доставки</label>
+                        <select id="deliveryMethod" required 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl bg-white">
+                            <option value="courier">🚚 Курьер</option>
+                            <option value="pickup">📦 Самовывоз</option>
+                        </select>
+                    </div>
+                    <div id="addressField">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Адрес доставки</label>
+                        <textarea id="checkoutAddress" rows="2" 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl resize-none"
+                            placeholder="Город, улица, дом, квартира"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Комментарий к заказу</label>
+                        <textarea id="checkoutComment" rows="2" 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl resize-none"
+                            placeholder="Пожелания к заказу (необязательно)"></textarea>
+                    </div>
+                    
+                    <!-- Order Summary -->
+                    <div class="bg-purple-50 rounded-xl p-4 mt-4">
+                        <h3 class="font-semibold text-purple-900 mb-3">Ваш заказ:</h3>
+                        <div id="checkoutItems" class="space-y-2 text-sm">
+                            <!-- Items will be loaded here -->
+                        </div>
+                        <div class="border-t border-purple-200 mt-3 pt-3 flex justify-between font-bold">
+                            <span>Итого:</span>
+                            <span id="checkoutTotal" class="text-purple-700">0 ₽</span>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full btn-primary text-white py-4 rounded-xl font-semibold text-lg">
+                        <i class="fas fa-check mr-2"></i>Подтвердить заказ
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Order Confirmation Screen -->
+        <section id="orderConfirmScreen" class="hide fade-in">
+            <div class="bg-white rounded-2xl p-6 card-shadow text-center">
+                <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-check text-green-500 text-4xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-purple-900 mb-2">Заказ оформлен!</h2>
+                <p class="text-gray-500 mb-4">Спасибо за покупку</p>
+                <div class="bg-purple-50 rounded-xl p-4 mb-4">
+                    <p class="text-sm text-gray-600">Номер заказа:</p>
+                    <p id="orderNumber" class="text-2xl font-bold text-purple-700">#12345</p>
+                </div>
+                <p class="text-sm text-gray-500 mb-6">Мы свяжемся с вами для подтверждения</p>
+                <div class="flex gap-3">
+                    <button onclick="showOrderStatus()" class="flex-1 bg-purple-100 text-purple-700 py-3 rounded-xl font-semibold hover:bg-purple-200 transition">
+                        <i class="fas fa-truck mr-2"></i>Статус заказа
+                    </button>
+                    <button onclick="showCategories()" class="flex-1 btn-primary text-white py-3 rounded-xl font-semibold">
+                        К покупкам
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Order Status Screen -->
+        <section id="orderStatusScreen" class="hide fade-in">
+            <h2 class="text-lg font-bold text-purple-900 mb-4">Мои заказы</h2>
+            <div id="ordersList" class="space-y-4">
+                <!-- Orders will be loaded here -->
+            </div>
+            <div id="ordersEmpty" class="hide text-center py-12">
+                <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
+                <p class="text-gray-500 text-lg">У вас пока нет заказов</p>
+            </div>
+        </section>
+
+        <!-- Profile Screen -->
+        <section id="profileScreen" class="hide fade-in">
+            <div class="bg-white rounded-2xl p-6 card-shadow mb-4">
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="w-16 h-16 gradient-bg rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-white text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 id="profileName" class="text-xl font-bold text-purple-900">Имя пользователя</h2>
+                        <p id="profileEmail" class="text-gray-500">email@example.com</p>
+                        <span id="profileAdminBadge" class="hide inline-block mt-1 px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full">
+                            <i class="fas fa-shield-alt mr-1"></i>Администратор
+                        </span>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <button onclick="showOrderStatus()" class="w-full flex items-center gap-3 p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition">
+                        <i class="fas fa-box text-purple-600 text-xl w-8"></i>
+                        <span class="font-medium">Мои заказы</span>
+                        <i class="fas fa-chevron-right ml-auto text-gray-400"></i>
+                    </button>
+                    <button id="adminPanelBtn" onclick="showAdminPanel()" class="hide w-full flex items-center gap-3 p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition">
+                        <i class="fas fa-cog text-purple-600 text-xl w-8"></i>
+                        <span class="font-medium">Админ панель</span>
+                        <i class="fas fa-chevron-right ml-auto text-gray-400"></i>
+                    </button>
+                    <button onclick="logout()" class="w-full flex items-center gap-3 p-4 bg-red-50 rounded-xl hover:bg-red-100 transition">
+                        <i class="fas fa-sign-out-alt text-red-500 text-xl w-8"></i>
+                        <span class="font-medium text-red-600">Выйти из аккаунта</span>
+                        <i class="fas fa-chevron-right ml-auto text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Panel -->
+        <section id="adminPanel" class="hide fade-in">
+            <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+                <div class="gradient-bg p-4 flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-white">
+                        <i class="fas fa-shield-alt mr-2"></i>Админ панель
+                    </h2>
+                    <button onclick="showProfile()" class="text-white hover:bg-white/20 p-2 rounded-lg">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <!-- Admin Tabs -->
+                <div class="flex border-b">
+                    <button onclick="showAdminTab('orders')" id="tabOrders" class="flex-1 py-3 px-4 font-medium tab-active">
+                        <i class="fas fa-clipboard-list mr-2"></i>Заказы
+                    </button>
+                    <button onclick="showAdminTab('categories')" id="tabCategories" class="flex-1 py-3 px-4 font-medium text-gray-500">
+                        <i class="fas fa-folder mr-2"></i>Категории
+                    </button>
+                    <button onclick="showAdminTab('products')" id="tabProducts" class="flex-1 py-3 px-4 font-medium text-gray-500">
+                        <i class="fas fa-box mr-2"></i>Товары
+                    </button>
+                </div>
+
+                <!-- Admin Orders Tab -->
+                <div id="adminOrdersTab" class="p-4">
+                    <div id="adminOrdersList" class="space-y-3">
+                        <!-- Orders will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Admin Categories Tab -->
+                <div id="adminCategoriesTab" class="hide p-4">
+                    <button onclick="showAddCategoryModal()" class="w-full btn-primary text-white py-3 rounded-xl font-semibold mb-4">
+                        <i class="fas fa-plus mr-2"></i>Добавить категорию
+                    </button>
+                    <div id="adminCategoriesList" class="space-y-3">
+                        <!-- Categories will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Admin Products Tab -->
+                <div id="adminProductsTab" class="hide p-4">
+                    <div class="mb-4">
+                        <select id="adminCategorySelect" class="w-full px-4 py-3 border border-gray-200 rounded-xl bg-white">
+                            <option value="">Выберите категорию</option>
+                        </select>
+                    </div>
+                    <button onclick="showAddProductModal()" class="w-full btn-primary text-white py-3 rounded-xl font-semibold mb-4">
+                        <i class="fas fa-plus mr-2"></i>Добавить товар
+                    </button>
+                    <div id="adminProductsList" class="space-y-3">
+                        <!-- Products will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Add/Edit Category Modal -->
+        <div id="categoryModal" class="hide fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-2xl p-6 fade-in">
+                <h2 id="categoryModalTitle" class="text-xl font-bold text-purple-900 mb-6">Добавить категорию</h2>
+                <form id="categoryForm" class="space-y-4">
+                    <input type="hidden" id="categoryId">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Название</label>
+                        <input type="text" id="categoryName" required 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="Название категории">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Иконка (эмодзи)</label>
+                        <input type="text" id="categoryIcon" 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="📱">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">URL изображения</label>
+                        <input type="url" id="categoryImage" 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="https://example.com/image.jpg">
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="button" onclick="hideCategoryModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold">
+                            Отмена
+                        </button>
+                        <button type="submit" class="flex-1 btn-primary text-white py-3 rounded-xl font-semibold">
+                            Сохранить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add/Edit Product Modal -->
+        <div id="productFormModal" class="hide fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white w-full max-w-sm rounded-2xl p-6 fade-in my-4">
+                <h2 id="productModalTitle" class="text-xl font-bold text-purple-900 mb-6">Добавить товар</h2>
+                <form id="productForm" class="space-y-4">
+                    <input type="hidden" id="productId">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Категория</label>
+                        <select id="productCategory" required 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl bg-white">
+                            <!-- Categories will be loaded here -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Название</label>
+                        <input type="text" id="productName" required 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="Название товара">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Описание</label>
+                        <textarea id="productDescription" rows="3" 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl resize-none"
+                            placeholder="Описание товара"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Цена (₽)</label>
+                        <input type="number" id="productPrice" required min="0" step="0.01"
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="1000">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">URL изображения</label>
+                        <input type="url" id="productImage" 
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="https://example.com/image.jpg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Количество на складе</label>
+                        <input type="number" id="productStock" min="0" value="0"
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl"
+                            placeholder="10">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="productAvailable" checked class="w-5 h-5 text-purple-600 rounded">
+                        <label class="text-sm font-medium text-gray-700">В наличии</label>
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="button" onclick="hideProductModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold">
+                            Отмена
+                        </button>
+                        <button type="submit" class="flex-1 btn-primary text-white py-3 rounded-xl font-semibold">
+                            Сохранить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-30">
+        <div class="max-w-lg mx-auto flex justify-around py-2">
+            <button id="navHome" onclick="showCategories()" class="nav-btn flex flex-col items-center p-2 active">
+                <i class="fas fa-home text-xl"></i>
+                <span class="text-xs mt-1">Главная</span>
+            </button>
+            <button id="navCart" onclick="showCart()" class="nav-btn flex flex-col items-center p-2 relative">
+                <i class="fas fa-shopping-cart text-xl"></i>
+                <span class="text-xs mt-1">Корзина</span>
+                <span id="navCartBadge" class="hide absolute -top-1 right-0 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">0</span>
+            </button>
+            <button id="navOrders" onclick="showOrderStatus()" class="nav-btn flex flex-col items-center p-2">
+                <i class="fas fa-box text-xl"></i>
+                <span class="text-xs mt-1">Заказы</span>
+            </button>
+            <button id="navProfile" onclick="showProfile()" class="nav-btn flex flex-col items-center p-2">
+                <i class="fas fa-user text-xl"></i>
+                <span class="text-xs mt-1">Профиль</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // ===== API Configuration =====
+        const API_BASE = window.location.origin + '/api';
+        
+        // ===== State Management =====
+        let state = {
+            user: null,
+            cart: [],
+            categories: [],
+            products: [],
+            orders: [],
+            currentCategory: null,
+            currentScreen: 'categories'
+        };
+
+        // ===== Demo Data =====
+        const demoCategories = [
+            { id: 1, name: 'Смартфоны', icon: '📱', image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400' },
+            { id: 2, name: 'Ноутбуки', icon: '💻', image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400' },
+            { id: 3, name: 'Наушники', icon: '🎧', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400' },
+            { id: 4, name: 'Часы', icon: '⌚', image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400' },
+            { id: 5, name: 'Камеры', icon: '📷', image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400' },
+            { id: 6, name: 'Аксессуары', icon: '🔌', image: 'https://images.unsplash.com/photo-1583394838336-acd977736f90?w=400' }
+        ];
+
+        const demoProducts = [
+            { id: 1, category_id: 1, name: 'iPhone 15 Pro', description: 'Титановый корпус, камера 48 МП, чип A17 Pro', price: 129990, image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=400', stock: 10, available: true },
+            { id: 2, category_id: 1, name: 'Samsung Galaxy S24', description: 'Galaxy AI, камера 200 МП, AMOLED экран', price: 89990, image: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=400', stock: 15, available: true },
+            { id: 3, category_id: 1, name: 'Xiaomi 14', description: 'Leica камера, Snapdragon 8 Gen 3', price: 59990, image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=400', stock: 20, available: true },
+            { id: 4, category_id: 2, name: 'MacBook Pro 16"', description: 'M3 Pro, 18 ГБ RAM, 512 ГБ SSD', price: 249990, image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400', stock: 5, available: true },
+            { id: 5, category_id: 2, name: 'ASUS ROG Zephyrus', description: 'RTX 4070, Intel i9, 32 ГБ RAM', price: 189990, image: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=400', stock: 8, available: true },
+            { id: 6, category_id: 3, name: 'AirPods Pro 2', description: 'Активное шумоподавление, пространственное аудио', price: 24990, image: 'https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=400', stock: 30, available: true },
+            { id: 7, category_id: 3, name: 'Sony WH-1000XM5', description: 'Лучшее шумоподавление, 30 часов работы', price: 34990, image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?w=400', stock: 12, available: true },
+            { id: 8, category_id: 4, name: 'Apple Watch Ultra 2', description: 'Титановый корпус, двухчастотный GPS', price: 79990, image: 'https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?w=400', stock: 7, available: true },
+            { id: 9, category_id: 5, name: 'Sony A7 IV', description: 'Полнокадровая камера, 33 МП', price: 199990, image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400', stock: 3, available: true },
+            { id: 10, category_id: 6, name: 'Зарядное устройство MagSafe', description: 'Быстрая беспроводная зарядка 15 Вт', price: 4990, image: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=400', stock: 50, available: true }
+        ];
+
+        let demoOrders = [];
+        let registeredUsers = [];
+
+        // ===== Initialize =====
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        async function initApp() {
+            // Load registered users from localStorage
+            const savedUsers = localStorage.getItem('registeredUsers');
+            if (savedUsers) {
+                registeredUsers = JSON.parse(savedUsers);
+            } else {
+                // Add default admin user
+                registeredUsers = [
+                    { id: 1, login: 'admin', email: 'admin@shop.com', password: 'admin', isAdmin: true }
+                ];
+                localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
+            }
+
+            // Load current user session
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                state.user = JSON.parse(savedUser);
+            }
+
+            // Load cart from localStorage
+            const savedCart = localStorage.getItem('cart');
+            if (savedCart) {
+                state.cart = JSON.parse(savedCart);
+            }
+
+            // Load orders from localStorage
+            const savedOrders = localStorage.getItem('orders');
+            if (savedOrders) {
+                demoOrders = JSON.parse(savedOrders);
+                state.orders = demoOrders;
+            }
+
+            // Initialize categories and products
+            state.categories = demoCategories;
+            state.products = demoProducts;
+
+            // Check if user needs to login
+            if (!state.user) {
+                showAuth();
+            } else {
+                showCategories();
+            }
+
+            updateCartBadge();
+            setupEventListeners();
+            initTelegram();
+        }
+
+        function initTelegram() {
+            if (window.Telegram && window.Telegram.WebApp) {
+                const tg = window.Telegram.WebApp;
+                tg.ready();
+                tg.expand();
+                
+                if (tg.themeParams) {
+                    document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#f5f3ff');
+                }
+            }
+        }
+
+        function setupEventListeners() {
+            // Login form
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            
+            // Register form
+            document.getElementById('registerForm').addEventListener('submit', handleRegister);
+            
+            // Checkout form
+            document.getElementById('checkoutForm').addEventListener('submit', handleCheckout);
+            
+            // Delivery method change
+            document.getElementById('deliveryMethod').addEventListener('change', (e) => {
+                const addressField = document.getElementById('addressField');
+                if (e.target.value === 'pickup') {
+                    addressField.classList.add('hide');
+                } else {
+                    addressField.classList.remove('hide');
+                }
+            });
+
+            // Category form
+            document.getElementById('categoryForm').addEventListener('submit', handleCategorySubmit);
+
+            // Product form
+            document.getElementById('productForm').addEventListener('submit', handleProductSubmit);
+
+            // Admin category select
+            document.getElementById('adminCategorySelect').addEventListener('change', loadAdminProducts);
+
+            // Close modal on overlay click
+            document.getElementById('productModal').addEventListener('click', (e) => {
+                if (e.target.id === 'productModal') closeProductModal();
+            });
+
+            // Back button
+            document.getElementById('backBtn').addEventListener('click', handleBack);
+
+            // Cart button
+            document.getElementById('cartBtn').addEventListener('click', showCart);
+
+            // Profile button
+            document.getElementById('profileBtn').addEventListener('click', showProfile);
+        }
+
+        // ===== Navigation Highlighting =====
+        function updateNavigation(activeNav) {
+            const navButtons = ['navHome', 'navCart', 'navOrders', 'navProfile'];
+            navButtons.forEach(id => {
+                const btn = document.getElementById(id);
+                if (id === activeNav) {
+                    btn.classList.add('active');
+                    btn.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // ===== Screen Navigation =====
+        function hideAllScreens() {
+            const screens = ['authScreen', 'categoriesScreen', 'productsScreen', 'cartScreen', 
+                           'checkoutScreen', 'orderConfirmScreen', 'orderStatusScreen', 'profileScreen', 'adminPanel'];
+            screens.forEach(id => document.getElementById(id).classList.add('hide'));
+        }
+
+        function showScreen(screenId, title = '🛒 Магазин', showBack = false) {
+            hideAllScreens();
+            document.getElementById(screenId).classList.remove('hide');
+            document.getElementById('headerTitle').textContent = title;
+            
+            const backBtn = document.getElementById('backBtn');
+            if (showBack) {
+                backBtn.classList.remove('hide');
+            } else {
+                backBtn.classList.add('hide');
+            }
+            
+            state.currentScreen = screenId;
+            window.scrollTo(0, 0);
+        }
+
+        function handleBack() {
+            switch (state.currentScreen) {
+                case 'productsScreen':
+                    showCategories();
+                    break;
+                case 'cartScreen':
+                case 'checkoutScreen':
+                case 'orderStatusScreen':
+                case 'profileScreen':
+                case 'adminPanel':
+                    showCategories();
+                    break;
+                default:
+                    showCategories();
+            }
+        }
+
+        // ===== Auth (Login/Register) =====
+        function showAuth() {
+            showScreen('authScreen', 'Авторизация');
+            updateNavigation('');
+            showAuthTab('login');
+        }
+
+        function showAuthTab(tab) {
+            const loginTab = document.getElementById('authTabLogin');
+            const registerTab = document.getElementById('authTabRegister');
+            const loginForm = document.getElementById('loginFormContainer');
+            const registerForm = document.getElementById('registerFormContainer');
+            
+            if (tab === 'login') {
+                loginTab.classList.add('text-purple-600', 'border-b-2', 'border-purple-600');
+                loginTab.classList.remove('text-gray-400');
+                registerTab.classList.remove('text-purple-600', 'border-b-2', 'border-purple-600');
+                registerTab.classList.add('text-gray-400');
+                loginForm.classList.remove('hide');
+                registerForm.classList.add('hide');
+            } else {
+                registerTab.classList.add('text-purple-600', 'border-b-2', 'border-purple-600');
+                registerTab.classList.remove('text-gray-400');
+                loginTab.classList.remove('text-purple-600', 'border-b-2', 'border-purple-600');
+                loginTab.classList.add('text-gray-400');
+                registerForm.classList.remove('hide');
+                loginForm.classList.add('hide');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const login = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            const user = registeredUsers.find(u => u.login === login && u.password === password);
+            
+            if (user) {
+                state.user = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                document.getElementById('loginError').classList.add('hide');
+                document.getElementById('loginForm').reset();
+                showCategories();
+                showToast('Добро пожаловать, ' + user.login + '!');
+            } else {
+                document.getElementById('loginError').classList.remove('hide');
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const login = document.getElementById('regLogin').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+            const errorEl = document.getElementById('registerError');
+            
+            // Validation
+            if (password !== passwordConfirm) {
+                errorEl.textContent = 'Пароли не совпадают';
+                errorEl.classList.remove('hide');
+                return;
+            }
+            
+            if (registeredUsers.find(u => u.login === login)) {
+                errorEl.textContent = 'Пользователь с таким логином уже существует';
+                errorEl.classList.remove('hide');
+                return;
+            }
+            
+            if (registeredUsers.find(u => u.email === email)) {
+                errorEl.textContent = 'Пользователь с таким email уже существует';
+                errorEl.classList.remove('hide');
+                return;
+            }
+            
+            // Create new user
+            const newUser = {
+                id: Date.now(),
+                login: login,
+                email: email,
+                password: password,
+                isAdmin: false
+            };
+            
+            registeredUsers.push(newUser);
+            localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
+            
+            // Auto login
+            state.user = newUser;
+            localStorage.setItem('currentUser', JSON.stringify(newUser));
+            
+            errorEl.classList.add('hide');
+            document.getElementById('registerForm').reset();
+            showCategories();
+            showToast('Регистрация успешна!');
+        }
+
+        function logout() {
+            if (confirm('Вы уверены, что хотите выйти?')) {
+                state.user = null;
+                localStorage.removeItem('currentUser');
+                showAuth();
+                showToast('Вы вышли из аккаунта');
+            }
+        }
+
+        // ===== Categories =====
+        function showCategories() {
+            if (!state.user) {
+                showAuth();
+                return;
+            }
+            showScreen('categoriesScreen', '🛒 Магазин');
+            updateNavigation('navHome');
+            renderCategories();
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categoriesList');
+            container.innerHTML = state.categories.map(cat => `
+                <div onclick="showProducts(${cat.id}, '${cat.name}')" 
+                     class="product-card bg-white rounded-2xl overflow-hidden cursor-pointer card-shadow">
+                    <div class="aspect-square bg-purple-100 relative overflow-hidden">
+                        <img src="${cat.image}" alt="${cat.name}" 
+                             class="w-full h-full object-cover"
+                             onerror="this.src='https://via.placeholder.com/200/a78bfa/ffffff?text=${cat.icon}'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-purple-900/50 to-transparent"></div>
+                        <span class="absolute bottom-2 left-2 text-3xl">${cat.icon}</span>
+                    </div>
+                    <div class="p-3">
+                        <h3 class="font-semibold text-purple-900">${cat.name}</h3>
+                        <p class="text-sm text-gray-500">${state.products.filter(p => p.category_id === cat.id).length} товаров</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ===== Products =====
+        function showProducts(categoryId, categoryName) {
+            state.currentCategory = categoryId;
+            showScreen('productsScreen', categoryName, true);
+            updateNavigation('navHome');
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('productsList');
+            const products = state.products.filter(p => p.category_id === state.currentCategory);
+            
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-2 text-center py-12">
+                        <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500">В этой категории пока нет товаров</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = products.map(product => `
+                <div onclick="showProductDetail(${product.id})" 
+                     class="product-card bg-white rounded-2xl overflow-hidden cursor-pointer card-shadow">
+                    <div class="aspect-square bg-purple-50 relative overflow-hidden">
+                        <img src="${product.image}" alt="${product.name}" 
+                             class="w-full h-full object-cover"
+                             onerror="this.src='https://via.placeholder.com/200/a78bfa/ffffff?text=📦'">
+                        ${!product.available ? '<div class="absolute inset-0 bg-gray-900/50 flex items-center justify-center"><span class="bg-white px-2 py-1 rounded text-sm font-medium">Нет в наличии</span></div>' : ''}
+                    </div>
+                    <div class="p-3">
+                        <h3 class="font-semibold text-purple-900 text-sm line-clamp-2">${product.name}</h3>
+                        <p class="text-lg font-bold text-purple-700 mt-1">${formatPrice(product.price)}</p>
+                        ${product.available ? `
+                            <button onclick="event.stopPropagation(); addToCart(${product.id})" 
+                                    class="w-full btn-primary text-white py-2 rounded-xl text-sm mt-2">
+                                <i class="fas fa-cart-plus mr-1"></i>В корзину
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showProductDetail(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product) return;
+
+            const cartItem = state.cart.find(item => item.product_id === productId);
+            const quantity = cartItem ? cartItem.quantity : 0;
+
+            const modal = document.getElementById('productModal');
+            const content = document.getElementById('productModalContent');
+            
+            content.innerHTML = `
+                <div class="relative">
+                    <button onclick="closeProductModal()" class="absolute top-4 right-4 z-10 w-10 h-10 bg-white/80 backdrop-blur rounded-full flex items-center justify-center shadow-lg">
+                        <i class="fas fa-times text-gray-600"></i>
+                    </button>
+                    <div class="aspect-video bg-purple-50 overflow-hidden">
+                        <img src="${product.image}" alt="${product.name}" 
+                             class="w-full h-full object-cover"
+                             onerror="this.src='https://via.placeholder.com/400/a78bfa/ffffff?text=📦'">
+                    </div>
+                </div>
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold text-purple-900">${product.name}</h2>
+                    <p class="text-3xl font-bold text-purple-700 mt-2">${formatPrice(product.price)}</p>
+                    
+                    <div class="flex items-center gap-2 mt-3">
+                        ${product.available ? 
+                            `<span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                                <i class="fas fa-check-circle mr-1"></i>В наличии (${product.stock} шт.)
+                            </span>` :
+                            `<span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
+                                <i class="fas fa-times-circle mr-1"></i>Нет в наличии
+                            </span>`
+                        }
+                    </div>
+                    
+                    <p class="text-gray-600 mt-4 leading-relaxed">${product.description}</p>
+                    
+                    ${product.available ? `
+                        <div class="mt-6 space-y-3">
+                            ${quantity > 0 ? `
+                                <div class="flex items-center justify-center gap-4 bg-purple-50 rounded-xl p-3">
+                                    <button onclick="updateCartQuantity(${product.id}, ${quantity - 1})" 
+                                            class="quantity-btn bg-white shadow text-purple-700 font-bold text-xl">-</button>
+                                    <span class="text-xl font-bold text-purple-900 w-12 text-center">${quantity}</span>
+                                    <button onclick="updateCartQuantity(${product.id}, ${quantity + 1})" 
+                                            class="quantity-btn bg-purple-600 text-white font-bold text-xl">+</button>
+                                </div>
+                            ` : `
+                                <button onclick="addToCart(${product.id})" 
+                                        class="w-full btn-primary text-white py-4 rounded-xl font-semibold text-lg">
+                                    <i class="fas fa-cart-plus mr-2"></i>Добавить в корзину
+                                </button>
+                            `}
+                            <button onclick="closeProductModal(); showCart();" 
+                                    class="w-full bg-purple-100 text-purple-700 py-3 rounded-xl font-semibold">
+                                <i class="fas fa-shopping-cart mr-2"></i>Перейти в корзину
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            modal.classList.remove('hide');
+        }
+
+        function closeProductModal() {
+            document.getElementById('productModal').classList.add('hide');
+        }
+
+        // ===== Cart =====
+        function showCart() {
+            if (!state.user) {
+                showAuth();
+                return;
+            }
+            showScreen('cartScreen', '🛒 Корзина', true);
+            updateNavigation('navCart');
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartItems');
+            const emptyState = document.getElementById('cartEmpty');
+            const summary = document.getElementById('cartSummary');
+
+            if (state.cart.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hide');
+                summary.classList.add('hide');
+                return;
+            }
+
+            emptyState.classList.add('hide');
+            summary.classList.remove('hide');
+
+            let total = 0;
+            container.innerHTML = state.cart.map(item => {
+                const product = state.products.find(p => p.id === item.product_id);
+                if (!product) return '';
+                
+                const itemTotal = product.price * item.quantity;
+                total += itemTotal;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 card-shadow flex gap-4">
+                        <div class="w-20 h-20 bg-purple-50 rounded-xl overflow-hidden flex-shrink-0">
+                            <img src="${product.image}" alt="${product.name}" 
+                                 class="w-full h-full object-cover"
+                                 onerror="this.src='https://via.placeholder.com/80/a78bfa/ffffff?text=📦'">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-semibold text-purple-900 text-sm line-clamp-2">${product.name}</h3>
+                            <p class="text-purple-700 font-bold mt-1">${formatPrice(product.price)}</p>
+                            <div class="flex items-center justify-between mt-2">
+                                <div class="flex items-center gap-2">
+                                    <button onclick="updateCartQuantity(${product.id}, ${item.quantity - 1})" 
+                                            class="quantity-btn bg-purple-100 text-purple-700 font-bold">-</button>
+                                    <span class="font-semibold w-8 text-center">${item.quantity}</span>
+                                    <button onclick="updateCartQuantity(${product.id}, ${item.quantity + 1})" 
+                                            class="quantity-btn bg-purple-600 text-white font-bold">+</button>
+                                </div>
+                                <button onclick="removeFromCart(${product.id})" 
+                                        class="text-red-500 p-2 hover:bg-red-50 rounded-lg">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('cartTotal').textContent = formatPrice(total);
+        }
+
+        function addToCart(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product || !product.available) return;
+
+            const existingItem = state.cart.find(item => item.product_id === productId);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                state.cart.push({ product_id: productId, quantity: 1 });
+            }
+
+            saveCart();
+            updateCartBadge();
+            showToast('Товар добавлен в корзину');
+            
+            const modal = document.getElementById('productModal');
+            if (!modal.classList.contains('hide')) {
+                showProductDetail(productId);
+            }
+        }
+
+        function updateCartQuantity(productId, newQuantity) {
+            if (newQuantity <= 0) {
+                removeFromCart(productId);
+                return;
+            }
+
+            const item = state.cart.find(i => i.product_id === productId);
+            if (item) {
+                item.quantity = newQuantity;
+                saveCart();
+                updateCartBadge();
+                
+                if (state.currentScreen === 'cartScreen') {
+                    renderCart();
+                }
+                
+                const modal = document.getElementById('productModal');
+                if (!modal.classList.contains('hide')) {
+                    showProductDetail(productId);
+                }
+            }
+        }
+
+        function removeFromCart(productId) {
+            state.cart = state.cart.filter(item => item.product_id !== productId);
+            saveCart();
+            updateCartBadge();
+            renderCart();
+        }
+
+        function clearCart() {
+            if (confirm('Очистить корзину?')) {
+                state.cart = [];
+                saveCart();
+                updateCartBadge();
+                renderCart();
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('cart', JSON.stringify(state.cart));
+        }
+
+        function updateCartBadge() {
+            const count = state.cart.reduce((sum, item) => sum + item.quantity, 0);
+            const badge = document.getElementById('cartBadge');
+            const navBadge = document.getElementById('navCartBadge');
+            
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hide');
+                navBadge.textContent = count;
+                navBadge.classList.remove('hide');
+            } else {
+                badge.classList.add('hide');
+                navBadge.classList.add('hide');
+            }
+        }
+
+        // ===== Checkout =====
+        function showCheckout() {
+            if (state.cart.length === 0) {
+                showToast('Корзина пуста');
+                return;
+            }
+
+            showScreen('checkoutScreen', 'Оформление заказа', true);
+            updateNavigation('navCart');
+            
+            if (state.user) {
+                document.getElementById('checkoutName').value = state.user.login || '';
+            }
+
+            let total = 0;
+            const itemsHtml = state.cart.map(item => {
+                const product = state.products.find(p => p.id === item.product_id);
+                if (!product) return '';
+                
+                const itemTotal = product.price * item.quantity;
+                total += itemTotal;
+
+                return `
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">${product.name} × ${item.quantity}</span>
+                        <span class="font-medium">${formatPrice(itemTotal)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('checkoutItems').innerHTML = itemsHtml;
+            document.getElementById('checkoutTotal').textContent = formatPrice(total);
+        }
+
+        function handleCheckout(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('checkoutName').value.trim();
+            const phone = document.getElementById('checkoutPhone').value.trim();
+            const deliveryMethod = document.getElementById('deliveryMethod').value;
+            const address = document.getElementById('checkoutAddress').value.trim();
+            const comment = document.getElementById('checkoutComment').value.trim();
+
+            if (deliveryMethod === 'courier' && !address) {
+                showToast('Укажите адрес доставки');
+                return;
+            }
+
+            let total = 0;
+            const items = state.cart.map(item => {
+                const product = state.products.find(p => p.id === item.product_id);
+                const itemTotal = product.price * item.quantity;
+                total += itemTotal;
+                return {
+                    product_id: item.product_id,
+                    product_name: product.name,
+                    quantity: item.quantity,
+                    price: product.price
+                };
+            });
+
+            const order = {
+                id: Date.now(),
+                order_number: generateOrderNumber(),
+                user_id: state.user?.id,
+                customer_name: name,
+                customer_phone: phone,
+                delivery_method: deliveryMethod,
+                address: address,
+                comment: comment,
+                items: items,
+                total: total,
+                status: 'new',
+                created_at: new Date().toISOString()
+            };
+
+            demoOrders.push(order);
+            localStorage.setItem('orders', JSON.stringify(demoOrders));
+            state.orders = demoOrders;
+
+            state.cart = [];
+            saveCart();
+            updateCartBadge();
+
+            document.getElementById('orderNumber').textContent = '#' + order.order_number;
+            showScreen('orderConfirmScreen', 'Заказ оформлен');
+            updateNavigation('navOrders');
+            
+            if (window.Telegram?.WebApp) {
+                window.Telegram.WebApp.sendData(JSON.stringify({
+                    type: 'order',
+                    order: order
+                }));
+            }
+        }
+
+        function generateOrderNumber() {
+            return Math.floor(10000 + Math.random() * 90000);
+        }
+
+        // ===== Order Status =====
+        function showOrderStatus() {
+            if (!state.user) {
+                showAuth();
+                return;
+            }
+            showScreen('orderStatusScreen', 'Мои заказы', true);
+            updateNavigation('navOrders');
+            renderOrders();
+        }
+
+        function renderOrders() {
+            const container = document.getElementById('ordersList');
+            const emptyState = document.getElementById('ordersEmpty');
+            
+            const userOrders = state.user ? demoOrders.filter(o => o.user_id === state.user.id) : [];
+
+            if (userOrders.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hide');
+                return;
+            }
+
+            emptyState.classList.add('hide');
+            
+            container.innerHTML = [...userOrders].reverse().map(order => `
+                <div class="bg-white rounded-2xl p-4 card-shadow">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <span class="text-lg font-bold text-purple-900">#${order.order_number}</span>
+                            <p class="text-sm text-gray-500">${formatDate(order.created_at)}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-sm font-medium ${getStatusClass(order.status)}">
+                            ${getStatusText(order.status)}
+                        </span>
+                    </div>
+                    <div class="text-sm text-gray-600 mb-2">
+                        ${order.items.map(item => `${item.product_name} × ${item.quantity}`).join(', ')}
+                    </div>
+                    <div class="flex justify-between items-center pt-3 border-t">
+                        <span class="text-gray-500">Итого:</span>
+                        <span class="text-lg font-bold text-purple-700">${formatPrice(order.total)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ===== Profile =====
+        function showProfile() {
+            if (!state.user) {
+                showAuth();
+                return;
+            }
+            showScreen('profileScreen', 'Профиль', true);
+            updateNavigation('navProfile');
+            
+            document.getElementById('profileName').textContent = state.user.login;
+            document.getElementById('profileEmail').textContent = state.user.email;
+            
+            // Show admin badge and button if admin
+            if (state.user.isAdmin) {
+                document.getElementById('profileAdminBadge').classList.remove('hide');
+                document.getElementById('adminPanelBtn').classList.remove('hide');
+            } else {
+                document.getElementById('profileAdminBadge').classList.add('hide');
+                document.getElementById('adminPanelBtn').classList.add('hide');
+            }
+        }
+
+        // ===== Admin Panel =====
+        function showAdminPanel() {
+            if (!state.user || !state.user.isAdmin) {
+                showToast('Нет доступа');
+                return;
+            }
+            showScreen('adminPanel', 'Админ панель', true);
+            updateNavigation('navProfile');
+            showAdminTab('orders');
+            loadAdminCategorySelects();
+        }
+
+        function showAdminTab(tab) {
+            document.getElementById('adminOrdersTab').classList.add('hide');
+            document.getElementById('adminCategoriesTab').classList.add('hide');
+            document.getElementById('adminProductsTab').classList.add('hide');
+
+            document.getElementById('tabOrders').classList.remove('tab-active');
+            document.getElementById('tabOrders').classList.add('text-gray-500');
+            document.getElementById('tabCategories').classList.remove('tab-active');
+            document.getElementById('tabCategories').classList.add('text-gray-500');
+            document.getElementById('tabProducts').classList.remove('tab-active');
+            document.getElementById('tabProducts').classList.add('text-gray-500');
+
+            if (tab === 'orders') {
+                document.getElementById('adminOrdersTab').classList.remove('hide');
+                document.getElementById('tabOrders').classList.add('tab-active');
+                document.getElementById('tabOrders').classList.remove('text-gray-500');
+                loadAdminOrders();
+            } else if (tab === 'categories') {
+                document.getElementById('adminCategoriesTab').classList.remove('hide');
+                document.getElementById('tabCategories').classList.add('tab-active');
+                document.getElementById('tabCategories').classList.remove('text-gray-500');
+                loadAdminCategories();
+            } else if (tab === 'products') {
+                document.getElementById('adminProductsTab').classList.remove('hide');
+                document.getElementById('tabProducts').classList.add('tab-active');
+                document.getElementById('tabProducts').classList.remove('text-gray-500');
+                loadAdminCategorySelects();
+            }
+        }
+
+        function loadAdminOrders() {
+            const container = document.getElementById('adminOrdersList');
+            
+            if (demoOrders.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-8">Заказов пока нет</p>';
+                return;
+            }
+
+            container.innerHTML = [...demoOrders].reverse().map(order => `
+                <div class="bg-purple-50 rounded-xl p-4">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <span class="font-bold text-purple-900">#${order.order_number}</span>
+                            <p class="text-sm text-gray-500">${formatDate(order.created_at)}</p>
+                        </div>
+                        <select onchange="updateOrderStatus(${order.id}, this.value)" 
+                                class="text-sm px-2 py-1 rounded-lg border ${getStatusClass(order.status)}">
+                            <option value="new" ${order.status === 'new' ? 'selected' : ''}>Новый</option>
+                            <option value="processing" ${order.status === 'processing' ? 'selected' : ''}>В обработке</option>
+                            <option value="delivered" ${order.status === 'delivered' ? 'selected' : ''}>Доставлен</option>
+                            <option value="canceled" ${order.status === 'canceled' ? 'selected' : ''}>Отменён</option>
+                        </select>
+                    </div>
+                    <p class="text-sm"><strong>Клиент:</strong> ${order.customer_name}, ${order.customer_phone}</p>
+                    <p class="text-sm"><strong>Доставка:</strong> ${order.delivery_method === 'courier' ? 'Курьер' : 'Самовывоз'}</p>
+                    ${order.address ? `<p class="text-sm"><strong>Адрес:</strong> ${order.address}</p>` : ''}
+                    <p class="text-sm mt-2">${order.items.map(i => `${i.product_name} × ${i.quantity}`).join(', ')}</p>
+                    <div class="flex justify-between items-center mt-3 pt-3 border-t border-purple-200">
+                        <span class="font-bold text-purple-700">${formatPrice(order.total)}</span>
+                        <button onclick="deleteOrder(${order.id})" class="text-red-500 hover:bg-red-100 p-2 rounded-lg">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateOrderStatus(orderId, status) {
+            const order = demoOrders.find(o => o.id === orderId);
+            if (order) {
+                order.status = status;
+                localStorage.setItem('orders', JSON.stringify(demoOrders));
+                loadAdminOrders();
+            }
+        }
+
+        function deleteOrder(orderId) {
+            if (confirm('Удалить заказ?')) {
+                demoOrders = demoOrders.filter(o => o.id !== orderId);
+                localStorage.setItem('orders', JSON.stringify(demoOrders));
+                state.orders = demoOrders;
+                loadAdminOrders();
+            }
+        }
+
+        function loadAdminCategories() {
+            const container = document.getElementById('adminCategoriesList');
+            
+            container.innerHTML = state.categories.map(cat => `
+                <div class="bg-purple-50 rounded-xl p-4 flex items-center gap-4">
+                    <span class="text-3xl">${cat.icon}</span>
+                    <div class="flex-1">
+                        <h3 class="font-semibold text-purple-900">${cat.name}</h3>
+                        <p class="text-sm text-gray-500">${state.products.filter(p => p.category_id === cat.id).length} товаров</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editCategory(${cat.id})" class="p-2 text-purple-600 hover:bg-purple-200 rounded-lg">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteCategory(${cat.id})" class="p-2 text-red-500 hover:bg-red-100 rounded-lg">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showAddCategoryModal() {
+            document.getElementById('categoryModalTitle').textContent = 'Добавить категорию';
+            document.getElementById('categoryId').value = '';
+            document.getElementById('categoryForm').reset();
+            document.getElementById('categoryModal').classList.remove('hide');
+        }
+
+        function editCategory(categoryId) {
+            const category = state.categories.find(c => c.id === categoryId);
+            if (!category) return;
+
+            document.getElementById('categoryModalTitle').textContent = 'Редактировать категорию';
+            document.getElementById('categoryId').value = category.id;
+            document.getElementById('categoryName').value = category.name;
+            document.getElementById('categoryIcon').value = category.icon;
+            document.getElementById('categoryImage').value = category.image || '';
+            document.getElementById('categoryModal').classList.remove('hide');
+        }
+
+        function hideCategoryModal() {
+            document.getElementById('categoryModal').classList.add('hide');
+        }
+
+        function handleCategorySubmit(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('categoryId').value;
+            const name = document.getElementById('categoryName').value.trim();
+            const icon = document.getElementById('categoryIcon').value.trim() || '📦';
+            const image = document.getElementById('categoryImage').value.trim();
+
+            if (id) {
+                const category = state.categories.find(c => c.id === parseInt(id));
+                if (category) {
+                    category.name = name;
+                    category.icon = icon;
+                    category.image = image;
+                }
+            } else {
+                state.categories.push({
+                    id: Date.now(),
+                    name: name,
+                    icon: icon,
+                    image: image || 'https://via.placeholder.com/200/a78bfa/ffffff?text=' + icon
+                });
+            }
+
+            hideCategoryModal();
+            loadAdminCategories();
+            loadAdminCategorySelects();
+        }
+
+        function deleteCategory(categoryId) {
+            if (confirm('Удалить категорию и все товары в ней?')) {
+                state.categories = state.categories.filter(c => c.id !== categoryId);
+                state.products = state.products.filter(p => p.category_id !== categoryId);
+                loadAdminCategories();
+                loadAdminCategorySelects();
+            }
+        }
+
+        function loadAdminCategorySelects() {
+            const selectHtml = state.categories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+            
+            document.getElementById('adminCategorySelect').innerHTML = '<option value="">Выберите категорию</option>' + selectHtml;
+            document.getElementById('productCategory').innerHTML = selectHtml;
+        }
+
+        function loadAdminProducts() {
+            const categoryId = parseInt(document.getElementById('adminCategorySelect').value);
+            const container = document.getElementById('adminProductsList');
+            
+            if (!categoryId) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-8">Выберите категорию</p>';
+                return;
+            }
+
+            const products = state.products.filter(p => p.category_id === categoryId);
+            
+            if (products.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-8">В этой категории нет товаров</p>';
+                return;
+            }
+
+            container.innerHTML = products.map(product => `
+                <div class="bg-purple-50 rounded-xl p-4 flex items-center gap-4">
+                    <div class="w-16 h-16 bg-white rounded-lg overflow-hidden flex-shrink-0">
+                        <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover"
+                             onerror="this.src='https://via.placeholder.com/64/a78bfa/ffffff?text=📦'">
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-semibold text-purple-900 text-sm">${product.name}</h3>
+                        <p class="text-purple-700 font-bold">${formatPrice(product.price)}</p>
+                        <p class="text-xs text-gray-500">Склад: ${product.stock} шт.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editProduct(${product.id})" class="p-2 text-purple-600 hover:bg-purple-200 rounded-lg">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteProduct(${product.id})" class="p-2 text-red-500 hover:bg-red-100 rounded-lg">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showAddProductModal() {
+            const categoryId = document.getElementById('adminCategorySelect').value;
+            if (!categoryId) {
+                showToast('Сначала выберите категорию');
+                return;
+            }
+
+            document.getElementById('productModalTitle').textContent = 'Добавить товар';
+            document.getElementById('productId').value = '';
+            document.getElementById('productForm').reset();
+            document.getElementById('productCategory').value = categoryId;
+            document.getElementById('productAvailable').checked = true;
+            document.getElementById('productFormModal').classList.remove('hide');
+        }
+
+        function editProduct(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product) return;
+
+            document.getElementById('productModalTitle').textContent = 'Редактировать товар';
+            document.getElementById('productId').value = product.id;
+            document.getElementById('productCategory').value = product.category_id;
+            document.getElementById('productName').value = product.name;
+            document.getElementById('productDescription').value = product.description || '';
+            document.getElementById('productPrice').value = product.price;
+            document.getElementById('productImage').value = product.image || '';
+            document.getElementById('productStock').value = product.stock || 0;
+            document.getElementById('productAvailable').checked = product.available;
+            document.getElementById('productFormModal').classList.remove('hide');
+        }
+
+        function hideProductModal() {
+            document.getElementById('productFormModal').classList.add('hide');
+        }
+
+        function handleProductSubmit(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('productId').value;
+            const categoryId = parseInt(document.getElementById('productCategory').value);
+            const name = document.getElementById('productName').value.trim();
+            const description = document.getElementById('productDescription').value.trim();
+            const price = parseFloat(document.getElementById('productPrice').value);
+            const image = document.getElementById('productImage').value.trim();
+            const stock = parseInt(document.getElementById('productStock').value) || 0;
+            const available = document.getElementById('productAvailable').checked;
+
+            if (id) {
+                const product = state.products.find(p => p.id === parseInt(id));
+                if (product) {
+                    product.category_id = categoryId;
+                    product.name = name;
+                    product.description = description;
+                    product.price = price;
+                    product.image = image;
+                    product.stock = stock;
+                    product.available = available;
+                }
+            } else {
+                state.products.push({
+                    id: Date.now(),
+                    category_id: categoryId,
+                    name: name,
+                    description: description,
+                    price: price,
+                    image: image || 'https://via.placeholder.com/200/a78bfa/ffffff?text=📦',
+                    stock: stock,
+                    available: available
+                });
+            }
+
+            hideProductModal();
+            loadAdminProducts();
+        }
+
+        function deleteProduct(productId) {
+            if (confirm('Удалить товар?')) {
+                state.products = state.products.filter(p => p.id !== productId);
+                loadAdminProducts();
+            }
+        }
+
+        // ===== Utility Functions =====
+        function formatPrice(price) {
+            return new Intl.NumberFormat('ru-RU', { 
+                style: 'currency', 
+                currency: 'RUB',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(price);
+        }
+
+        function formatDate(dateStr) {
+            return new Date(dateStr).toLocaleDateString('ru-RU', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function getStatusClass(status) {
+            const classes = {
+                'new': 'status-new',
+                'processing': 'status-processing',
+                'delivered': 'status-delivered',
+                'canceled': 'status-canceled'
+            };
+            return classes[status] || 'status-new';
+        }
+
+        function getStatusText(status) {
+            const texts = {
+                'new': 'Новый',
+                'processing': 'В обработке',
+                'delivered': 'Доставлен',
+                'canceled': 'Отменён'
+            };
+            return texts[status] || 'Новый';
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-24 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-xl shadow-lg z-50 fade-in';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
